@@ -1,0 +1,21 @@
+{
+  "name": "Les Fondements de la croyance d'Ahl as-Sunna wal-Jamâʿa",
+  "short_name": "Usûl ʿAqîda",
+  "description": "Traduction française intégrale de « Min Usûl ʿAqîdat Ahl as-Sunna wal-Jamâʿa » du Cheikh Sâlih Al-Fawzân, lisible hors connexion.",
+  "lang": "fr",
+  "dir": "ltr",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#fffdf8",
+  "background_color": "#f7f3ea",
+  "categories": ["books", "education"],
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "assets/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
