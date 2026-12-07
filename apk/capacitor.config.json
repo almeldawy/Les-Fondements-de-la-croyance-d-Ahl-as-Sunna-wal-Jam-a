@@ -1,0 +1,9 @@
+{
+  "appId": "fr.almeldawy.usulaqida",
+  "appName": "Usûl ʿAqîda",
+  "webDir": "www",
+  "android": {
+    "adjustMarginsForEdgeToEdge": "force",
+    "backgroundColor": "#f7f3ea"
+  }
+}

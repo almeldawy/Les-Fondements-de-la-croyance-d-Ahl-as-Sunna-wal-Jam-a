@@ -1,0 +1,89 @@
+name: Construire l'APK
+
+# L'APK est reconstruit automatiquement à chaque modification du site (envoi sur la branche main).
+on:
+  push:
+    branches: [main, master]
+    paths-ignore: ['README.md']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apk
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - name: Copier le site dans l'application
+        run: |
+          mkdir -p www
+          rsync -a --delete --exclude='.git' --exclude='.github' --exclude='apk' --exclude='README.md' --exclude='android-app' ../ www/
+          echo "Pages : $(find www -name '*.html' | wc -l) — Polices : $(find www -name '*.woff2' | wc -l)"
+          test -f www/index.html
+
+      - name: Installer Capacitor
+        run: npm install --no-audit --no-fund
+
+      - name: Créer le projet Android
+        run: npx cap add android
+
+      - name: Icônes, couleurs et numéro de version
+        run: |
+          cp -r android-res/* android/app/src/main/res/
+          cp android-src/*.java android/app/src/main/java/fr/almeldawy/usulaqida/
+          sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"1.${{ github.run_number }}\"/" android/app/build.gradle
+          grep -n "versionCode\|versionName" android/app/build.gradle
+
+      - name: Clé de signature fixe (mise à jour de l'appli sans la désinstaller)
+        run: |
+          mkdir -p ~/.android
+          cp debug.keystore ~/.android/debug.keystore
+
+      - name: Compiler l'APK
+        run: |
+          npx cap sync android
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../Fondements-de-la-croyance.apk
+
+      - name: Vérifier le contenu de l'APK
+        run: |
+          ls -lh Fondements-de-la-croyance.apk
+          N=$(unzip -l Fondements-de-la-croyance.apk | grep -c 'assets/public/.*\.html')
+          echo "Pages dans l'APK : $N"
+          test "$N" -ge 1
+
+      - name: Publier l'APK (lien de téléchargement permanent)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete apk --cleanup-tag --yes || true
+          gh release create apk Fondements-de-la-croyance.apk \
+            --target "${{ github.sha }}" --latest \
+            --title "Min Usûl ʿAqîdat Ahl as-Sunna – Les fondements de la croyance — application Android (version 1.${{ github.run_number }})" \
+            --notes "APK reconstruit automatiquement à partir du site, le $(date -u '+%d/%m/%Y à %H:%M') (UTC). Installer par-dessus l'ancienne version : les marque-pages et la progression sont conservés."
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: Fondements-de-la-croyance.apk
+          path: apk/Fondements-de-la-croyance.apk
+          retention-days: 30
