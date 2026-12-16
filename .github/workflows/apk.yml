@@ -52,18 +52,19 @@ jobs:
           sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"1.${{ github.run_number }}\"/" android/app/build.gradle
           grep -n "versionCode\|versionName" android/app/build.gradle
 
-      - name: Clé de signature fixe (mise à jour de l'appli sans la désinstaller)
-        run: |
-          mkdir -p ~/.android
-          cp debug.keystore ~/.android/debug.keystore
-
       - name: Compiler l'APK
         run: |
           npx cap sync android
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
-          cp app/build/outputs/apk/debug/app-debug.apk ../Fondements-de-la-croyance.apk
+          # Signature explicite avec la clé fixe du dépôt (apk/debug.keystore) :
+          # les mises à jour s'installent ainsi par-dessus l'ancienne version.
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/zipalign" -f -p 4 app/build/outputs/apk/debug/app-debug.apk ../aligne.apk
+          "$BT/apksigner" sign --ks ../debug.keystore --ks-pass pass:android --key-pass pass:android --ks-key-alias androiddebugkey --out ../Fondements-de-la-croyance.apk ../aligne.apk
+          rm -f ../aligne.apk ../Fondements-de-la-croyance.apk.idsig
+          "$BT/apksigner" verify --print-certs ../Fondements-de-la-croyance.apk | grep -i 'SHA-256' | tee /dev/stderr | grep -q e2450f46d5fee3e7580e994cbe1934b743f210d1ec7c5bf8a7d0defe0cc4cafc
 
       - name: Vérifier le contenu de l'APK
         run: |
