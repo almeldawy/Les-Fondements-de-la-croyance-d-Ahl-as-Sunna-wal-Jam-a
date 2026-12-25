@@ -57,6 +57,7 @@ jobs:
           npx cap sync android
           cd android
           chmod +x gradlew
+          python3 "$GITHUB_WORKSPACE/.github/plein-ecran.py" "$GITHUB_WORKSPACE"  # plein écran + écran allumé
           for i in 1 2 3; do
             ./gradlew assembleDebug --no-daemon && break
             if [ $i = 3 ]; then exit 1; fi
